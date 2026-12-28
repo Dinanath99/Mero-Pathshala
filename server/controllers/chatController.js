@@ -225,6 +225,16 @@ export const chatHandler = async (req, res) => {
       }
     }
 
+    const answer = reply => res.json({ success: true, reply, message: reply });
+    if (responseData.type === 'course_count') {
+      const n = responseData.count;
+      return answer(n === 1 ? 'There is 1 published course.' : `There are ${n} published courses.`);
+    }
+    if (['recommendations', 'level_courses'].includes(responseData.type)) {
+      const titles = responseData.courses.map(course => course.courseTitle);
+      return answer(titles.length ? `Try these courses: ${titles.join(', ')}.` : 'No matching courses have been published yet.');
+    }
+
     const courses = await Course.find({ isPublished: true })
       .select('courseTitle subTitle coursePrice courseLevel category tags')
       .limit(10);
@@ -257,7 +267,7 @@ export const chatHandler = async (req, res) => {
     `;
 
     if (!process.env.OPENAI_API_KEY) {
-      return res.status(503).json({ error: "AI chat is not configured" });
+      return res.status(503).json({ message: "AI chat is unavailable. You can still ask for a course count or recommendations." });
     }
     openai ??= new OpenAI();
     const completion = await openai.chat.completions.create({
@@ -272,9 +282,12 @@ export const chatHandler = async (req, res) => {
 
     const botResponse = completion.choices[0].message.content.trim();
 
-    res.status(200).json({ message: botResponse });
+    return answer(botResponse);
   } catch (error) {
-    console.error('Chat error:', error);
+    console.error('Chat error', error.status, error.code);
+    if (error instanceof OpenAI.APIError) {
+      return res.status(503).json({ message: 'AI chat is unavailable. You can still ask for a course count or recommendations.' });
+    }
     res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 };
