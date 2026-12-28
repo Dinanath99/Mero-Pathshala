@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "@/config/api";
 // pages/Dashboard.jsx
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -12,7 +13,7 @@ const Dashboard = () => {
     try {
       const token = localStorage.getItem("token");
       const res = await axios.get(
-        "http://localhost:8080/api/v1/recommendations/recommend",
+        `${API_BASE_URL}/course/recommend`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }

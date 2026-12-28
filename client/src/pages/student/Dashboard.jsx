@@ -15,7 +15,7 @@ const StudentDashboard = () => {
     try {
       const token = localStorage.getItem("token");
       const res = await axios.get(
-        `${API_BASE_URL}/recommendations/recommend`,
+        `${API_BASE_URL}/course/recommend`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

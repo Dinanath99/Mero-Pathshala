@@ -26,10 +26,11 @@ router.route("/search").get(searchCourse);
 router.route("/published-courses").get(getPublishedCourse);
 router.route("/collaborative").get(recommendCollaborativeCourses);
 router.route("/trending").get(getTrendingCourses);
-router.route("/:courseId").get(getCourseById);
 
 // Protected Student routes
 router.route("/recommend").get(isAuthenticated, recommendCourses);
+
+router.route("/:courseId").get(getCourseById);
 
 // Instructor / Admin protected routes
 router.route("/").post(isAuthenticated, authorizeRoles("instructor", "admin"), createCourse);

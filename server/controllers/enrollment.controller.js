@@ -43,7 +43,7 @@ export const googleFormWebhook = async (req, res) => {
     const providedSecret =
       req.headers["x-webhook-secret"] || req.query.secret || req.body.secret;
     const expectedSecret =
-      process.env.ENROLLMENT_WEBHOOK_SECRET || "meropathsala_google_form_secret_2026";
+      process.env.ENROLLMENT_WEBHOOK_SECRET;
 
     if (!providedSecret || providedSecret !== expectedSecret) {
       return res.status(401).json({

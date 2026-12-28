@@ -18,7 +18,7 @@ export const register = async (req, res) => {
     }
 
     // Validate role
-    if (!["student", "instructor", "admin"].includes(role)) {
+    if (!["student", "instructor"].includes(role)) {
       return res.status(400).json({
         success: false,
         message: "Invalid role value.",

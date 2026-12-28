@@ -146,9 +146,7 @@ import { Course } from '../models/course.model.js';
 import { User } from '../models/user.model.js';
 import { CourseProgress } from '../models/courseProgress.js';
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+let openai;
 
 export const chatHandler = async (req, res) => {
   try {
@@ -258,6 +256,10 @@ export const chatHandler = async (req, res) => {
       Do not disclose sensitive information like API keys.
     `;
 
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(503).json({ error: "AI chat is not configured" });
+    }
+    openai ??= new OpenAI();
     const completion = await openai.chat.completions.create({
       model: 'gpt-3.5-turbo',
       messages: [

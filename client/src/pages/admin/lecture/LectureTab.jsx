@@ -54,22 +54,24 @@ const LectureTab = () => {
       formData.append("file", file);
       setMediaProgress(true);
       try {
-        const res = await axios.post(`${MEDIA_API}/upload-video`, formData, {
-          withCredentials: true,
-          onUploadProgress: ({ loaded, total }) => {
-            setUploadProgress(Math.round((loaded * 100) / total));
-          },
-        });
-
-        if (res.data.success) {
-          console.log(res);
-          setUploadVideoInfo({
-            videoUrl: res.data.data.url,
-            publicId: res.data.data.public_id,
-          });
-          setBtnDisable(false);
-          toast.success(res.data.message);
+        const { data: upload } = await axios.post(
+          `${MEDIA_API}/video-signature`, {}, { withCredentials: true }
+        );
+        for (const [key, value] of Object.entries(upload.fields)) {
+          formData.append(key, value);
         }
+        const { data: video } = await axios.post(
+          `https://api.cloudinary.com/v1_1/${encodeURIComponent(upload.cloud)}/video/upload`,
+          formData,
+          {
+            onUploadProgress: ({ loaded, total }) => {
+              if (total) setUploadProgress(Math.round((loaded * 100) / total));
+            },
+          }
+        );
+        setUploadVideoInfo({ videoUrl: video.secure_url, publicId: video.public_id });
+        setBtnDisable(false);
+        toast.success("Video uploaded successfully.");
       } catch (error) {
         console.log(error);
         toast.error("video upload failed");
