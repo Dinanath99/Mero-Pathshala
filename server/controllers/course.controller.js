@@ -1,7 +1,7 @@
 import { Course } from "../models/course.model.js";
 import { Lecture } from "../models/lecture.model.js";
 import { User } from "../models/user.model.js";
-import { deleteMediaFromCloudinary, deleteVideoFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
+import { deleteVideoFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
 
 const isCourseOwnerOrAdmin = async (course, req) => {
   if (!course) return false;
@@ -103,7 +103,7 @@ export const getPublishedCourse = async (_, res) => {
 export const getCreatorCourses = async (req, res) => {
   try {
     const userId = req.id;
-    const courses = await Course.find({ creator: userId });
+    const courses = await Course.find(req.user?.role === "admin" ? {} : { creator: userId }).sort({ updatedAt: -1 });
     return res.status(200).json({
       courses: courses || [],
     });
@@ -135,26 +135,30 @@ export const editCourse = async (req, res) => {
       });
     }
 
-    let courseThumbnail;
-    if (thumbnail) {
-      if (course.courseThumbnail) {
-        const publicId = course.courseThumbnail.split("/").pop().split(".")[0];
-        await deleteMediaFromCloudinary(publicId);
+    const updateData = {};
+    for (const [key, value] of Object.entries({ courseTitle, subTitle, description, category, courseLevel })) {
+      if (value === undefined) continue;
+      if (typeof value !== "string" || (["courseTitle", "category"].includes(key) && !value.trim())) {
+        return res.status(400).json({ message: "Enter a title and a category." });
       }
-      courseThumbnail = await uploadMedia(thumbnail.path);
+      updateData[key] = value.trim();
     }
-
-    const updateData = {
-      courseTitle,
-      subTitle,
-      description,
-      category,
-      courseLevel,
-      coursePrice,
-      courseThumbnail: courseThumbnail?.secure_url || course.courseThumbnail,
-    };
-
-    course = await Course.findByIdAndUpdate(courseId, updateData, { new: true });
+    if (courseLevel !== undefined && !["Beginner", "Medium", "Advance"].includes(courseLevel)) {
+      return res.status(400).json({ message: "Select a course level." });
+    }
+    if (coursePrice !== undefined) {
+      const price = Number(coursePrice);
+      if (!["number","string"].includes(typeof coursePrice) || !String(coursePrice).trim() || !Number.isFinite(price) || price < 0) {
+        return res.status(400).json({ message: "Enter a non-negative price, or 0 for a free course." });
+      }
+      updateData.coursePrice = price;
+    }
+    if (thumbnail) {
+      const uploaded = await uploadMedia(thumbnail.path);
+      if (!uploaded?.secure_url) return res.status(502).json({ message: "Thumbnail upload failed. Your previous image is unchanged." });
+      updateData.courseThumbnail = uploaded.secure_url;
+    }
+    course = await Course.findByIdAndUpdate(courseId, { $set: updateData }, { new: true, runValidators: true });
 
     return res.status(200).json({
       course,
@@ -409,6 +413,9 @@ export const togglePublishCourse = async (req, res) => {
       });
     }
 
+    if (publish === "true" && !course.lectures.length) {
+      return res.status(400).json({ message: "Add a lecture before publishing." });
+    }
     course.isPublished = publish === "true";
     await course.save();
 

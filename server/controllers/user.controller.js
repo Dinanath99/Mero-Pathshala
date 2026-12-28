@@ -3,7 +3,7 @@
 import { User } from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import { generateToken } from "../utils/generateToken.js";
-import { deleteMediaFromCloudinary, uploadMedia } from "../utils/cloudinary.js";
+import { uploadMedia } from "../utils/cloudinary.js";
 import { linkPendingEnrollmentToUser } from "../services/enrollment.service.js";
 
 export const register = async (req, res) => {
@@ -59,33 +59,13 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password, role } = req.body;
-
-    if (!email || !password || !role) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields including role are required.",
-      });
+    const { email, password } = req.body;
+    if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
+      return res.status(400).json({ success: false, message: "Enter an email and password." });
     }
-
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.trim() });
     if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: "Incorrect email or password",
-      });
-    }
-
-    // Log roles for debugging (remove in production)
-    console.log("Login role input:", role);
-    console.log("User role from DB:", user.role);
-
-    // Check role only if user.role exists, else allow login (for legacy users)
-    if (user.role && user.role !== role) {
-      return res.status(400).json({
-        success: false,
-        message: "Role mismatch for this user",
-      });
+      return res.status(400).json({ success: false, message: "Incorrect email or password" });
     }
 
     const isPasswordMatch = await bcrypt.compare(password, user.password);
@@ -151,96 +131,6 @@ export const getUserProfile = async (req, res) => {
   }
 };
 
-// export const updateProfile = async (req, res) => {
-//   try {
-//     const userId = req.id;
-//     const {
-//       name,
-//       skills,
-//       interests,
-//       experienceLevel,
-//       roles,
-//       jobTitle,
-//       educationLevel,
-//     } = req.body;
-//     const profilePhoto = req.file;
-
-//     const user = await User.findById(userId);
-//     if (!user) {
-//       return res.status(404).json({
-//         message: "User not found",
-//         success: false,
-//       });
-//     }
-
-//     const updatedData = {};
-
-//     if (name) updatedData.name = name;
-
-//     // Skills - accept string or array
-//     if (skills) {
-//       if (typeof skills === "string") {
-//         updatedData.skills = skills.split(",").map((s) => s.trim());
-//       } else if (Array.isArray(skills)) {
-//         updatedData.skills = skills;
-//       }
-//     }
-
-//     // Interests - accept string or array
-//     if (interests) {
-//       if (typeof interests === "string") {
-//         updatedData.interests = interests.split(",").map((i) => i.trim());
-//       } else if (Array.isArray(interests)) {
-//         updatedData.interests = interests;
-//       }
-//     }
-
-//     if (experienceLevel) updatedData.experienceLevel = experienceLevel;
-
-//     // New fields from multi-step modal:
-//     if (roles) {
-//       if (typeof roles === "string") {
-//         updatedData.roles = roles.split(",").map((r) => r.trim());
-//       } else if (Array.isArray(roles)) {
-//         updatedData.roles = roles;
-//       }
-//     }
-
-//     if (jobTitle) updatedData.jobTitle = jobTitle;
-
-//     if (educationLevel) updatedData.educationLevel = educationLevel;
-
-//     // Profile Photo Handling (existing logic)
-//     if (profilePhoto) {
-//       if (user.photoUrl) {
-//         const publicId = user.photoUrl.split("/").pop().split(".")[0];
-//         await deleteMediaFromCloudinary(publicId);
-//       }
-//       const cloudResponse = await uploadMedia(profilePhoto.path);
-//       updatedData.photoUrl = cloudResponse.secure_url;
-//     }
-
-//     const updatedUser = await User.findByIdAndUpdate(userId, updatedData, {
-//       new: true,
-//     }).select("-password");
-
-//     return res.status(200).json({
-//       success: true,
-//       message: "Profile updated successfully.",
-//       user: updatedUser,
-//     });
-//   } catch (error) {
-//     console.error("Error updating profile:", error);
-//     return res.status(500).json({
-//       success: false,
-//       message: "Failed to update profile.",
-//     });
-//   }
-// };
-
-
-
-
 
 export const updateProfile = async (req, res) => {
   try {
@@ -266,7 +156,12 @@ export const updateProfile = async (req, res) => {
 
     const updatedData = {};
 
-    if (name) updatedData.name = name;
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) {
+        return res.status(400).json({ message: "Please enter a name." });
+      }
+      updatedData.name = name.trim();
+    }
 
     if (skills) {
       updatedData.skills = typeof skills === "string"
@@ -289,16 +184,13 @@ export const updateProfile = async (req, res) => {
         : preferredRoles;
     }
 
-    if (jobTitle) updatedData.jobTitle = jobTitle;
+    if (typeof jobTitle === "string") updatedData.jobTitle = jobTitle.trim();
     if (educationLevel) updatedData.educationLevel = educationLevel;
 
     if (profilePhoto) {
-      if (user.photoUrl) {
-        const publicId = user.photoUrl.split("/").pop().split(".")[0];
-        await deleteMediaFromCloudinary(publicId);
-      }
-      const cloudResponse = await uploadMedia(profilePhoto.path);
-      updatedData.photoUrl = cloudResponse.secure_url;
+      const uploaded = await uploadMedia(profilePhoto.path);
+      if (!uploaded?.secure_url) return res.status(502).json({ message: "Photo upload failed. Your previous photo is unchanged." });
+      updatedData.photoUrl = uploaded.secure_url;
     }
 
     const updatedUser = await User.findByIdAndUpdate(userId, updatedData, {

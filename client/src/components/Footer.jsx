@@ -8,7 +8,7 @@ export default function Footer() {
         <Link to="/" className="font-bold text-lg text-white mr-auto">MeroPathshala</Link>
         <Link to="/course/search">Browse courses</Link>
         <Link to="/my-learning">My learning</Link>
-        <a href="https://github.com/Dinanath99/Mero-Pathshala/tree/deploy-vercel" className="flex items-center gap-2"><Github size={17}/>Source code</a>
+        <a href="https://github.com/Dinanath99/Mero-Pathshala" className="flex items-center gap-2"><Github size={17}/>Source code</a>
       </div>
     </footer>
   );

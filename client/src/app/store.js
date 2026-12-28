@@ -17,10 +17,3 @@ export const appStore = configureStore({
       enrollmentApi.middleware
     ),
 });
-
-const initializeApp = async () => {
-  await appStore.dispatch(
-    authApi.endpoints.loadUser.initiate({}, { forceRefetch: true })
-  );
-};
-initializeApp();

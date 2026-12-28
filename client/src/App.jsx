@@ -1,6 +1,6 @@
 
 
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, Navigate } from "react-router-dom";
 import "./App.css";
 
 // Public and Auth Pages
@@ -135,6 +135,8 @@ const appRouter = createBrowserRouter([
           </AdminRoute>
         ),
         children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: "profile", element: <Profile /> },
           {
             path: "dashboard",
             element: <AdminDashboard />, // ✅ Admin dashboard route

@@ -13,8 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { useEditLectureMutation, useGetLectureByIdQuery, useRemoveLectureMutation } from "@/features/api/courseApi";
 import axios from "axios";
 import { Loader2 } from "lucide-react";
-import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { API_BASE_URL } from "@/config/api";
@@ -28,18 +28,18 @@ const LectureTab = () => {
   const [isFree, setIsFree] = useState(false);
   const [mediaProgress, setMediaProgress] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [btnDisable, setBtnDisable] = useState(true);
+  const navigate = useNavigate();
   const params = useParams();
   const { courseId, lectureId } = params;
 
-  const {data:lectureData} = useGetLectureByIdQuery(lectureId);
+  const {currentData:lectureData, isError:loadError} = useGetLectureByIdQuery(lectureId);
   const lecture = lectureData?.lecture;
 
   useEffect(()=>{
     if(lecture){
       setLectureTitle(lecture.lectureTitle);
-      setIsFree(lecture.isPreviewFree);
-      setUploadVideoInfo(lecture.videoInfo)
+      setIsFree(Boolean(lecture.isPreviewFree));
+      setUploadVideoInfo(lecture.videoUrl ? { videoUrl: lecture.videoUrl, publicId: lecture.publicId } : null);
     }
   },[lecture])
 
@@ -70,7 +70,7 @@ const LectureTab = () => {
           }
         );
         setUploadVideoInfo({ videoUrl: video.secure_url, publicId: video.public_id });
-        setBtnDisable(false);
+
         toast.success("Video uploaded successfully.");
       } catch (error) {
         console.log(error);
@@ -82,7 +82,7 @@ const LectureTab = () => {
   };
 
   const editLectureHandler = async () => {
-    console.log({ lectureTitle, uploadVideInfo, isFree, courseId, lectureId });
+
 
     await edtiLecture({
       lectureTitle,
@@ -94,7 +94,9 @@ const LectureTab = () => {
   };
 
   const removeLectureHandler = async () => {
-    await removeLecture(lectureId);
+    if (!window.confirm("Remove this lecture and its video?")) return;
+    const result = await removeLecture(lectureId);
+    if (result.error) toast.error(result.error.data?.message || "Failed to remove lecture.");
   }
 
   useEffect(() => {
@@ -102,16 +104,19 @@ const LectureTab = () => {
       toast.success(data.message);
     }
     if (error) {
-      toast.error(error.data.message);
+      toast.error(error.data?.message || "Failed to save lecture.");
     }
-  }, [isSuccess, error]);
+  }, [isSuccess, error, data]);
 
   useEffect(()=>{
     if(removeSuccess){
       toast.success(removeData.message);
+      navigate("/admin/course/" + courseId + "/lecture", { replace: true });
     }
-  },[removeSuccess])
+  },[removeSuccess, removeData, navigate, courseId])
 
+  if (loadError) return <p>Unable to load lecture.</p>;
+  if (!lecture) return <p>Loading lecture…</p>;
   return (
     <Card>
       <CardHeader className="flex justify-between">
@@ -122,7 +127,7 @@ const LectureTab = () => {
           </CardDescription>
         </div>
         <div className="flex items-center gap-2">
-          <Button disbaled={removeLoading} variant="destructive" onClick={removeLectureHandler}>
+          <Button disabled={removeLoading || mediaProgress || isLoading} variant="destructive" onClick={removeLectureHandler}>
             {
               removeLoading ? <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin"/>
@@ -151,14 +156,15 @@ const LectureTab = () => {
             accept="video/*"
             onChange={fileChangeHandler}
             placeholder="Ex. Introduction to Javascript"
-            className="w-fit"
+            disabled={mediaProgress} className="w-full"
           />
         </div>
         <div className="flex items-center space-x-2 my-5">
           <Switch checked={isFree} onCheckedChange={setIsFree} id="airplane-mode" />
-          <Label htmlFor="airplane-mode">Is this video FREE</Label>
+          <Label htmlFor="airplane-mode">Allow public preview</Label>
         </div>
 
+        {uploadVideInfo?.videoUrl && <video controls playsInline preload="metadata" className="w-full max-w-lg rounded-xl bg-black" src={uploadVideInfo.videoUrl} />}
         {mediaProgress && (
           <div className="my-4">
             <Progress value={uploadProgress} />
@@ -167,7 +173,7 @@ const LectureTab = () => {
         )}
 
         <div className="mt-4">
-          <Button disabled={isLoading} onClick={editLectureHandler}>
+          <Button disabled={isLoading || mediaProgress || removeLoading || !lectureTitle.trim()} onClick={editLectureHandler}>
               {
                 isLoading ? <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin"/>

@@ -68,11 +68,15 @@ export const getCourseDetailWithPurchaseStatus = async (req, res) => {
 /**
  * Fetch all completed course purchases (Admin / Instructor).
  */
-export const getAllPurchasedCourse = async (_, res) => {
+export const getAllPurchasedCourse = async (req, res) => {
   try {
-    const purchasedCourse = await CoursePurchase.find({
-      status: "completed",
-    }).populate("courseId");
+    const filter = { status: "completed" };
+    if (req.user?.role !== "admin") {
+      filter.courseId = { $in: await Course.distinct("_id", { creator: req.id }) };
+    }
+    const purchasedCourse = await CoursePurchase.find(filter)
+      .select("courseId amount createdAt")
+      .populate("courseId", "courseTitle coursePrice");
 
     return res.status(200).json({
       purchasedCourse: purchasedCourse || [],

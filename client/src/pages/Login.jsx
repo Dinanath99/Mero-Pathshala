@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Eye, EyeOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { toast } from "sonner";
 import {
@@ -34,7 +34,6 @@ const Login = () => {
   const [loginInput, setLoginInput] = useState({
     email: "",
     password: "",
-    role: "student",
   });
 
   const [tab, setTab] = useState("login");
@@ -43,13 +42,9 @@ const Login = () => {
 
   const [
     registerUser,
-    { data: registerData, error: registerError, isLoading: registerIsLoading, isSuccess: registerIsSuccess },
+    { isLoading: registerIsLoading },
   ] = useRegisterUserMutation();
-
-  const [
-    loginUser,
-    { data: loginData, error: loginError, isLoading: loginIsLoading, isSuccess: loginIsSuccess },
-  ] = useLoginUserMutation();
+  const [loginUser, { isLoading: loginIsLoading }] = useLoginUserMutation();
 
   const changeInputHandler = (e, type) => {
     const { name, value } = e.target;
@@ -63,12 +58,12 @@ const Login = () => {
   const handleRegistration = async (type) => {
     const inputData = type === "signup" ? signupInput : loginInput;
 
-    if (!inputData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inputData.email)) {
+    if (!inputData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inputData.email.trim())) {
       toast.error("Invalid email");
       return;
     }
 
-    if (!inputData.password || inputData.password.length < 6) {
+    if (!inputData.password || (type === "signup" && inputData.password.length < 6)) {
       toast.error("Password must be at least 6 characters");
       return;
     }
@@ -78,28 +73,26 @@ const Login = () => {
       return;
     }
 
-    if (!["student", "instructor"].includes(inputData.role)) {
+    if (type === "signup" && !["student", "instructor"].includes(inputData.role)) {
       toast.error("Please select a valid role");
       return;
     }
 
-    const action = type === "signup" ? registerUser : loginUser;
-    await action(inputData);
-  };
-
-  useEffect(() => {
-    if (registerIsSuccess && registerData) {
-      toast.success("Account created. Sign in to continue.");
-      setLoginInput({ email: signupInput.email, role: signupInput.role, password: "" });
-      setTab("login");
-      setSignupInput({ name: "", email: "", password: "", role: "student" });
+    const email = inputData.email.trim();
+    try {
+      if (type === "signup") {
+        await registerUser({ ...inputData, email }).unwrap();
+        toast.success("Account created. Sign in to continue.");
+        setLoginInput({ email, password: "" });
+        setSignupInput({ name: "", email: "", password: "", role: "student" });
+        setTab("login");
+      } else {
+        await loginUser({ email, password: inputData.password }).unwrap();
+      }
+    } catch (error) {
+      toast.error(error.data?.message || "Unable to continue. Please retry.");
     }
-  }, [registerIsSuccess, registerData]);
-
-  useEffect(() => {
-    if (registerError) toast.error(registerError.data?.message || "Signup failed");
-    if (loginError) toast.error(loginError.data?.message || "Login failed");
-  }, [registerError, loginError]);
+  };
 
   return (
     <div className="flex items-center w-full justify-center mt-20">
@@ -115,7 +108,7 @@ const Login = () => {
           <Card>
             <CardHeader>
               <CardTitle>Signup</CardTitle>
-              <CardDescription>Create a new account and click signup when you're done.</CardDescription>
+              <CardDescription>Choose a student or instructor account.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="space-y-1">
@@ -211,6 +204,8 @@ const Login = () => {
                 <Input
                   type={showLoginPassword ? "text" : "password"}
                   name="password"
+                  autoComplete="current-password"
+                  onKeyDown={e => { if (e.key === "Enter" && !loginIsLoading) handleRegistration("login"); }}
                   value={loginInput.password}
                   onChange={(e) => changeInputHandler(e, "login")}
                   placeholder="Password"
@@ -222,23 +217,6 @@ const Login = () => {
                 >
                   {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </span>
-              </div>
-              <div className="space-y-1">
-                <Label>Role</Label>
-                <Select
-                  value={loginInput.role}
-                  onValueChange={(value) =>
-                    setLoginInput({ ...loginInput, role: value })
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="student">Student</SelectItem>
-                    <SelectItem value="instructor">Instructor</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
             </CardContent>
             <CardFooter>

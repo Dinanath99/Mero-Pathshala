@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useLogoutUserMutation } from "@/features/api/authApi";
@@ -40,20 +40,19 @@ import { Separator } from "./ui/separator";
 
 const Navbar = () => {
   const { user } = useSelector((store) => store.auth || {});
-  const [logoutUser, { data, isSuccess }] = useLogoutUserMutation();
+  const [logoutUser] = useLogoutUserMutation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
   const logoutHandler = async () => {
-    await logoutUser();
-  };
-
-  useEffect(() => {
-    if (isSuccess) {
-      toast.success(data?.message || "Successfully logged out.");
-      navigate("/login");
+    try {
+      await logoutUser().unwrap();
+      toast.success("Signed out.");
+      navigate("/login", { replace: true });
+    } catch {
+      toast.error("Could not sign out. Please retry.");
     }
-  }, [isSuccess, navigate, data]);
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -68,9 +67,7 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto hidden md:flex justify-between items-center h-full px-6">
         {/* Jodne-style Brand Logo */}
         <Link to="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-full bg-[#111318] text-white flex items-center justify-center font-black text-sm shadow-sm group-hover:scale-105 transition-transform">
-            M
-          </div>
+          <img src="/meropathshala.svg" width="36" height="36" alt="" />
           <span className="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white flex items-center gap-0.5">
             MeroPathshala<span className="w-2 h-2 rounded-full bg-[#FF5533] inline-block ml-0.5" />
           </span>
@@ -87,14 +84,14 @@ const Navbar = () => {
           <Link to="/course/search?query=React" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">
             React
           </Link>
-          {user && (
+          {user?.role === "student" && (
             <Link to="/my-learning" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">
               My Learning
             </Link>
           )}
-          {user?.role === "instructor" && (
+          {["admin", "instructor"].includes(user?.role) && (
             <Link to="/admin/dashboard" className="text-[#FF5533] font-bold hover:underline">
-              Instructor Studio
+              Studio
             </Link>
           )}
         </div>
@@ -118,10 +115,10 @@ const Navbar = () => {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 p-1 rounded-full hover:ring-2 hover:ring-[#FF5533]/40 transition-all focus:outline-none">
+                <button aria-label="Account menu" className="flex items-center gap-2 p-1 rounded-full hover:ring-2 hover:ring-[#FF5533]/40 transition-all focus:outline-none">
                   <Avatar className="w-9 h-9 border border-slate-200 dark:border-slate-700 shadow-sm">
                     <AvatarImage
-                      src={user?.photoUrl || "https://avatar.iran.liara.run/public/boy"}
+                      src={user?.photoUrl}
                       alt={user?.name || "User Avatar"}
                     />
                     <AvatarFallback className="bg-[#FF5533] text-white text-xs font-bold">
@@ -152,27 +149,27 @@ const Navbar = () => {
                       </Link>
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem asChild>
+                  {user?.role === "student" && <DropdownMenuItem asChild>
                     <Link to="/my-learning" className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-sm font-medium rounded-xl hover:bg-accent">
                       <BookOpen size={16} className="text-[#FF5533]" />
                       <span>My Learning</span>
                     </Link>
-                  </DropdownMenuItem>
+                  </DropdownMenuItem>}
                   <DropdownMenuItem asChild>
-                    <Link to="/profile" className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-sm font-medium rounded-xl hover:bg-accent">
+                    <Link to={user?.role === "student" ? "/profile" : "/admin/profile"} className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-sm font-medium rounded-xl hover:bg-accent">
                       <User size={16} className="text-slate-500" />
                       <span>My Profile & Settings</span>
                     </Link>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
 
-                {user?.role === "instructor" && (
+                {["admin", "instructor"].includes(user?.role) && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link to="/admin/dashboard" className="flex items-center gap-2.5 px-3 py-2 cursor-pointer text-sm font-medium rounded-xl hover:bg-accent">
                         <Sparkles size={16} className="text-amber-500" />
-                        <span>Instructor Dashboard</span>
+                        <span>Studio dashboard</span>
                       </Link>
                     </DropdownMenuItem>
                   </>
@@ -212,9 +209,7 @@ const Navbar = () => {
       {/* Mobile Navbar */}
       <div className="flex md:hidden items-center justify-between px-4 h-full">
         <Link to="/" className="flex items-center gap-1.5">
-          <div className="w-7 h-7 rounded-full bg-[#111318] text-white flex items-center justify-center font-bold text-xs">
-            M
-          </div>
+          <img src="/meropathshala.svg" width="36" height="36" alt="" />
           <span className="font-extrabold text-base text-slate-900 dark:text-white flex items-center">
             MeroPathshala<span className="w-1.5 h-1.5 rounded-full bg-[#FF5533] inline-block ml-0.5" />
           </span>
@@ -266,16 +261,16 @@ const MobileNavbar = ({ user, logoutHandler }) => {
 
           {user && (
             <>
-              <Link
+              {user.role === "student" && <Link
                 to="/my-learning"
                 onClick={() => setOpen(false)}
                 className="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium hover:bg-accent text-sm"
               >
                 <span className="flex items-center gap-3"><BookOpen size={18} className="text-indigo-500" /> My Learning</span>
                 <ChevronRight size={16} className="text-slate-400" />
-              </Link>
+              </Link>}
               <Link
-                to="/profile"
+                to={user?.role === "student" ? "/profile" : "/admin/profile"}
                 onClick={() => setOpen(false)}
                 className="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium hover:bg-accent text-sm"
               >
@@ -285,13 +280,13 @@ const MobileNavbar = ({ user, logoutHandler }) => {
             </>
           )}
 
-          {user?.role === "instructor" && (
+          {["admin", "instructor"].includes(user?.role) && (
             <Link
               to="/admin/dashboard"
               onClick={() => setOpen(false)}
               className="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 text-sm my-1"
             >
-              <span className="flex items-center gap-3"><LayoutDashboard size={18} /> Instructor Studio</span>
+              <span className="flex items-center gap-3"><LayoutDashboard size={18} /> Studio</span>
               <ChevronRight size={16} />
             </Link>
           )}
@@ -302,7 +297,7 @@ const MobileNavbar = ({ user, logoutHandler }) => {
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-3 p-2 bg-muted rounded-xl">
                 <Avatar className="w-10 h-10">
-                  <AvatarImage src={user?.photoUrl || "https://avatar.iran.liara.run/public/boy"} />
+                  <AvatarImage src={user?.photoUrl} />
                   <AvatarFallback className="bg-blue-600 text-white font-bold">
                     {user?.name ? user.name.slice(0, 2).toUpperCase() : "MP"}
                   </AvatarFallback>

@@ -6,7 +6,7 @@ import {
   useGetCourseLectureQuery,
 } from "@/features/api/courseApi";
 import { Loader2 } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import Lecture from "./Lecture";
@@ -24,7 +24,7 @@ const CreateLecture = () => {
     data: lectureData,
     isLoading: lectureLoading,
     isError: lectureError,
-    refetch,
+
   } = useGetCourseLectureQuery(courseId);
 
   const createLectureHandler = async () => {
@@ -33,25 +33,24 @@ const CreateLecture = () => {
 
   useEffect(() => {
     if (isSuccess) {
-      refetch();
+      setLectureTitle("");
       toast.success(data.message);
     }
     if (error) {
-      toast.error(error.data.message);
+      toast.error(error.data?.message || "Could not add lecture.");
     }
-  }, [isSuccess, error]);
+  }, [isSuccess, error, data]);
 
-  console.log(lectureData);
+
 
   return (
-    <div className="flex-1 mx-10">
+    <div className="max-w-3xl">
       <div className="mb-4">
         <h1 className="font-bold text-xl">
-          Let's add lectures, add some basic details for your new lecture
+          Course lectures
         </h1>
         <p className="text-sm">
-          Lorem, ipsum dolor sit amet consectetur adipisicing elit. Possimus,
-          laborum!
+          Create a lecture, then open it to add a video or enable a free preview.
         </p>
       </div>
       <div className="space-y-4">
@@ -71,7 +70,7 @@ const CreateLecture = () => {
           >
             Back to course
           </Button>
-          <Button disabled={isLoading} onClick={createLectureHandler}>
+          <Button disabled={isLoading || !lectureTitle.trim()} onClick={createLectureHandler}>
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -88,7 +87,7 @@ const CreateLecture = () => {
           ) : lectureError ? (
             <p>Failed to load lectures.</p>
           ) : lectureData.lectures.length === 0 ? (
-            <p>No lectures availabe</p>
+            <p>No lectures yet.</p>
           ) : (
             lectureData.lectures.map((lecture, index) => (
               <Lecture

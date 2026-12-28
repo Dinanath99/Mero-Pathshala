@@ -1,79 +1,51 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "react-router-dom";
 import { useGetPurchasedCoursesQuery } from "@/features/api/purchaseApi";
-import React from "react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { useGetCreatorCourseQuery } from "@/features/api/courseApi";
 
-const Dashboard = () => {
-
-  const {data, isSuccess, isError, isLoading} = useGetPurchasedCoursesQuery();
-
-  if(isLoading) return <h1>Loading...</h1>
-  if(isError) return <h1 className="text-red-500">Failed to get purchased course</h1>
-
-  //
-  const {purchasedCourse} = data || [];
-
-  const courseData = purchasedCourse.map((course)=> ({
-    name:course.courseId.courseTitle,
-    price:course.courseId.coursePrice
-  }))
-
-  const totalRevenue = purchasedCourse.reduce((acc,element) => acc+(element.amount || 0), 0);
-
-  const totalSales = purchasedCourse.length;
+export default function Dashboard() {
+  const catalog = useGetCreatorCourseQuery(undefined, { refetchOnMountOrArgChange: true });
+  const sales = useGetPurchasedCoursesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const courses = catalog.data?.courses ?? [];
+  const orders = sales.data?.purchasedCourse ?? [];
+  const revenue = orders.reduce((sum, sale) => sum + Number(sale.amount || 0), 0);
+  const metrics = [
+    ["Published courses", courses.filter(item => item.isPublished).length, catalog],
+    ["Enrollments", courses.reduce((sum,item) => sum + (item.enrolledStudents?.length || 0), 0), catalog],
+    ["Sandbox sales", orders.length, sales],
+    ["Sandbox revenue", "NPR " + revenue.toLocaleString(), sales],
+  ];
   return (
-    <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 ">
-      <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
-        <CardHeader>
-          <CardTitle>Total Sales</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-3xl font-bold text-blue-600">{totalSales}</p>
-        </CardContent>
-      </Card>
-
-      <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
-        <CardHeader>
-          <CardTitle>Total Revenue</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-3xl font-bold text-blue-600">{totalRevenue}</p>
-        </CardContent>
-      </Card>
-
-      {/* Course Prices Card */}
-      <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300 col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-4">
-        <CardHeader>
-          <CardTitle className="text-xl font-semibold text-gray-700">
-            Course Prices
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={courseData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-              <XAxis
-                dataKey="name"
-                stroke="#6b7280"
-                angle={-30} // Rotated labels for better visibility
-                textAnchor="end"
-                interval={0} // Display all labels
-              />
-              <YAxis stroke="#6b7280" />
-              <Tooltip formatter={(value, name) => [`₹${value}`, name]} />
-              <Line
-                type="monotone"
-                dataKey="price"
-                stroke="#4a90e2" // Changed color to a different shade of blue
-                strokeWidth={3}
-                dot={{ stroke: "#4a90e2", strokeWidth: 2 }} // Same color for the dot
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
-    </div>
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Overview</h1>
+        <Link className="rounded-xl bg-orange-700 text-white font-semibold px-4 py-2" to="/admin/course/create">New course</Link>
+      </div>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        {metrics.map(([label, value, source]) => (
+          <div key={label} className="border rounded-2xl p-4 bg-card">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="mt-3 text-xl font-bold">{source.isLoading ? "…" : source.isError ? "Unavailable" : value}</p>
+          </div>
+        ))}
+      </div>
+      {sales.isError && <button className="underline" onClick={sales.refetch}>Retry loading sales</button>}
+      <div className="bg-card border rounded-2xl p-5">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="font-bold text-lg">Recently updated</h2>
+          <Link className="text-sm underline" to="/admin/course">All courses</Link>
+        </div>
+        {catalog.isError ? <button onClick={catalog.refetch}>Retry loading courses</button> :
+          catalog.isLoading ? "Loading courses…" : !courses.length ? "Create your first course to get started." :
+          courses.slice(0,5).map(item => (
+            <Link key={item._id} to={`/admin/course/${item._id}`} className="border-t py-4 flex items-center gap-3 hover:text-orange-600">
+              {item.courseThumbnail && <img alt="" src={item.courseThumbnail} className="hidden sm:block rounded-lg object-cover w-24 aspect-video" />}
+              <div className="min-w-0 flex-1"><p className="font-semibold truncate">{item.courseTitle}</p>
+                <p className="text-xs text-muted-foreground">{item.isPublished ? "Published" : "Draft"} · {item.category}</p>
+              </div>
+              <span className="font-semibold text-sm">Edit →</span>
+            </Link>
+          ))}
+      </div>
+    </section>
   );
-};
-
-export default Dashboard;
+}
