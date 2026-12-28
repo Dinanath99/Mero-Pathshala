@@ -8,7 +8,7 @@ import Login from "./pages/Login";
 
 // Student Pages
 import HeroSection from "./pages/student/HeroSection";
-import Courses from "./pages/student/Courses";
+
 import MyLearning from "./pages/student/MyLearning";
 import Profile from "./pages/student/Profile";
 import CourseDetail from "./pages/student/CourseDetail";
@@ -54,7 +54,6 @@ const appRouter = createBrowserRouter([
         element: (
           <>
             <HeroSection />
-            <Courses />
             <Footer />
           </>
         ),

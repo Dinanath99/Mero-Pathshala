@@ -10,7 +10,7 @@ export const getCourseProgress = async (req, res) => {
     let courseProgress = await CourseProgress.findOne({
       courseId,
       userId,
-    }).populate("courseId");
+    });
 
     const courseDetails = await Course.findById(courseId).populate("lectures");
 
@@ -40,7 +40,7 @@ export const getCourseProgress = async (req, res) => {
       },
     });
   } catch (error) {
-    console.log(error);
+    return res.status(500).json({ message: "Could not process course progress" });
   }
 };
 
@@ -49,6 +49,10 @@ export const updateLectureProgress = async (req, res) => {
     const { courseId, lectureId } = req.params;
     const userId = req.id;
 
+    const course = await Course.findById(courseId);
+    if (!course?.lectures.some(id => String(id) === lectureId)) {
+      return res.status(404).json({ message: "Lesson not found in this course" });
+    }
     // fetch or create course progress
     let courseProgress = await CourseProgress.findOne({ courseId, userId });
 
@@ -78,15 +82,9 @@ export const updateLectureProgress = async (req, res) => {
       });
     }
 
-    // if all lecture is complete
-    const lectureProgressLength = courseProgress.lectureProgress.filter(
-      (lectureProg) => lectureProg.viewed
-    ).length;
-
-    const course = await Course.findById(courseId);
-
-    if (course.lectures.length === lectureProgressLength)
-      courseProgress.completed = true;
+    courseProgress.completed = course.lectures.every(id =>
+      courseProgress.lectureProgress.some(entry => entry.lectureId === String(id) && entry.viewed)
+    );
 
     await courseProgress.save();
 
@@ -94,7 +92,7 @@ export const updateLectureProgress = async (req, res) => {
       message: "Lecture progress updated successfully.",
     });
   } catch (error) {
-    console.log(error);
+    return res.status(500).json({ message: "Could not process course progress" });
   }
 };
 
@@ -103,18 +101,15 @@ export const markAsCompleted = async (req, res) => {
     const { courseId } = req.params;
     const userId = req.id;
 
-    const courseProgress = await CourseProgress.findOne({ courseId, userId });
-    if (!courseProgress)
-      return res.status(404).json({ message: "Course progress not found" });
-
-    courseProgress.lectureProgress.map(
-      (lectureProgress) => (lectureProgress.viewed = true)
-    );
-    courseProgress.completed = true;
-    await courseProgress.save();
+    const course = await Course.findById(courseId);
+    if (!course?.lectures.length) return res.status(400).json({ message: "No lessons to complete" });
+    await CourseProgress.findOneAndUpdate({ courseId, userId }, {
+      completed: true,
+      lectureProgress: course.lectures.map(id => ({ lectureId: String(id), viewed: true })),
+    }, { upsert: true });
     return res.status(200).json({ message: "Course marked as completed." });
   } catch (error) {
-    console.log(error);
+    return res.status(500).json({ message: "Could not process course progress" });
   }
 };
 
@@ -132,8 +127,8 @@ export const markAsInCompleted = async (req, res) => {
       );
       courseProgress.completed = false;
       await courseProgress.save();
-      return res.status(200).json({ message: "Course marked as incompleted." });
+      return res.status(200).json({ message: "Progress reset." });
     } catch (error) {
-      console.log(error);
+      return res.status(500).json({ message: "Could not process course progress" });
     }
   };

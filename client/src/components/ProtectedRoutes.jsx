@@ -45,7 +45,7 @@
 
 
 import { useSelector } from "react-redux";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useLoadUserQuery } from "@/features/api/authApi";
 
 export const ProtectedRoute = ({ children }) => {
@@ -62,13 +62,16 @@ export const ProtectedRoute = ({ children }) => {
 };
 
 export const AuthenticatedUser = ({ children }) => {
+  const location = useLocation();
+  const from = location.state?.from || new URLSearchParams(location.search).get("redirectTo");
+  const target = typeof from === "string" && /^\/(?![\/\\])/.test(from) ? from : "/";
   const { isAuthenticated } = useSelector((store) => store.auth);
   const { isLoading } = useLoadUserQuery();
 
   if (isLoading) return null;
 
   if (isAuthenticated) {
-    return <Navigate to="/" />;
+    return <Navigate to={target} replace />;
   }
 
   return children;

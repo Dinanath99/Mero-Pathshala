@@ -44,7 +44,7 @@ const Course = ({ course }) => {
             <div className="flex items-center gap-2 overflow-hidden">
               <Avatar className="h-7 w-7 border border-slate-200">
                 <AvatarImage
-                  src={course.creator?.photoUrl || "https://avatar.iran.liara.run/public/boy"}
+                  src={course.creator?.photoUrl}
                   alt={course.creator?.name || "Instructor"}
                 />
                 <AvatarFallback className="text-[10px] bg-[#FF5533] text-white font-bold">
@@ -53,13 +53,13 @@ const Course = ({ course }) => {
               </Avatar>
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300 truncate max-w-[110px] flex items-center gap-1">
                 {course.creator?.name || "Instructor"}
-                <CheckCircle2 size={12} className="text-[#FF5533]" />
+
               </span>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="font-black text-base text-slate-950 dark:text-white">
-                ₹{course.coursePrice}
+                {course.coursePrice ? `NPR ${course.coursePrice}` : "Free"}
               </span>
               <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white flex items-center justify-center group-hover:bg-[#FF5533] group-hover:text-white transition-all shadow-sm">
                 <ArrowRight size={14} />

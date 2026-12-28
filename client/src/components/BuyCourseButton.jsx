@@ -48,7 +48,7 @@ const BuyCourseButton = ({ courseId, course: propCourse, purchased: propPurchase
     // 1. Require authentication
     if (!user || !user._id) {
       toast.info("Please log in to enroll in this course.");
-      navigate("/login");
+      navigate("/login", { state: { from: `/course-detail/${courseId}` } });
       return;
     }
 
@@ -189,7 +189,7 @@ const BuyCourseButton = ({ courseId, course: propCourse, purchased: propPurchase
       ) : (
         <>
           <CreditCard className="w-4 h-4" />
-          Pay with eSewa (₹{coursePrice})
+          eSewa sandbox · NPR {coursePrice}
         </>
       )}
     </Button>

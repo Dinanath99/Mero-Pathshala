@@ -29,7 +29,7 @@ const PaymentFailure = () => {
         </div>
 
         <div className="pt-2 flex flex-col gap-3">
-          <Link to="/courses">
+          <Link to="/course/search">
             <Button className="w-full bg-[#FF5533] hover:bg-[#e04422] text-white rounded-xl font-bold py-6 text-base shadow-md flex items-center justify-center gap-2">
               <RotateCcw className="w-4 h-4" /> Try Again / Browse Courses
             </Button>

@@ -11,6 +11,7 @@ export const authApi = createApi({
         baseUrl:USER_API,
         credentials:'include'
     }),
+    tagTypes: ['Profile'],
     endpoints: (builder) => ({
         registerUser: builder.mutation({
             query: (inputData) => ({
@@ -20,6 +21,7 @@ export const authApi = createApi({
             })
         }),
         loginUser: builder.mutation({
+            invalidatesTags: ['Profile'],
             query: (inputData) => ({
                 url:"login",
                 method:"POST",
@@ -41,13 +43,16 @@ export const authApi = createApi({
             }),
             async onQueryStarted(_, {queryFulfilled, dispatch}) {
                 try { 
+                    await queryFulfilled;
                     dispatch(userLoggedOut());
+                    dispatch(authApi.util.resetApiState());
                 } catch (error) {
                     console.log(error);
                 }
             }
         }),
         loadUser: builder.query({
+            providesTags: ['Profile'],
             query: () => ({
                 url:"profile",
                 method:"GET"

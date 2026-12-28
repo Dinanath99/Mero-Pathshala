@@ -20,18 +20,18 @@ const Courses = () => {
   }
 
   return (
-    <section className="py-20 bg-[#F9F8F6] dark:bg-[#0E1015]">
+    <section className="py-10 bg-[#F9F8F6] dark:bg-[#0E1015]">
       <div className="max-w-7xl mx-auto px-6">
         {/* Jodne Header Badge & Title */}
-        <div className="text-center max-w-2xl mx-auto mb-16 space-y-4">
+        <div className="text-center max-w-2xl mx-auto mb-8 space-y-4">
           <span className="text-xs font-black tracking-widest text-[#FF5533] uppercase">
             FEATURED COURSES
           </span>
           <h2 className="text-4xl sm:text-5xl font-black text-slate-950 dark:text-white tracking-tight leading-tight">
-            Explore high-impact learning paths
+            Explore the catalog
           </h2>
           <p className="text-base text-slate-600 dark:text-slate-400">
-            Hands-on learning paths curated to take you from core fundamentals to job-ready software engineering skills.
+            {data && `${data.courses.length} published ${data.courses.length === 1 ? "course" : "courses"}`}
           </p>
         </div>
 

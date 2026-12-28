@@ -41,17 +41,20 @@ export const searchCourse = async (req, res) => {
   try {
     const { query = "", categories = [], sortByPrice = "" } = req.query;
 
+    const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const term = escape(String(query).trim().slice(0, 150));
     const searchCriteria = {
       isPublished: true,
       $or: [
-        { courseTitle: { $regex: query, $options: "i" } },
-        { subTitle: { $regex: query, $options: "i" } },
-        { category: { $regex: query, $options: "i" } },
+        { courseTitle: { $regex: term, $options: "i" } },
+        { subTitle: { $regex: term, $options: "i" } },
+        { category: { $regex: term, $options: "i" } },
       ],
     };
 
     if (categories.length > 0) {
-      searchCriteria.category = { $in: categories };
+      const names = String(categories).split(",").map(name => name.trim()).filter(Boolean);
+      searchCriteria.category = { $in: names.map(name => new RegExp("^" + escape(name) + "$", "i")) };
     }
 
     const sortOptions = {};
@@ -276,7 +279,7 @@ export const editLecture = async (req, res) => {
     }
 
     const lecture = await Lecture.findById(lectureId);
-    if (!lecture) {
+    if (!lecture || !course.lectures.includes(lecture._id)) {
       return res.status(404).json({
         message: "Lecture not found!",
       });
@@ -289,8 +292,8 @@ export const editLecture = async (req, res) => {
 
     await lecture.save();
 
-    if (!course.lectures.includes(lecture._id)) {
-      course.lectures.push(lecture._id);
+    if (!course.courseThumbnail && lecture.isPreviewFree && lecture.videoUrl?.startsWith("https://res.cloudinary.com/") && lecture.videoUrl.includes("/video/upload/")) {
+      course.courseThumbnail = lecture.videoUrl.replace("/video/upload/", "/video/upload/so_1,w_800/").replace(/\.mp4$/, ".jpg");
       await course.save();
     }
 
@@ -370,7 +373,7 @@ export const getLectureById = async (req, res) => {
     }
 
     const lecture = await Lecture.findById(lectureId);
-    if (!lecture) {
+    if (!lecture || !course.lectures.includes(lecture._id)) {
       return res.status(404).json({
         message: "Lecture not found!",
       });

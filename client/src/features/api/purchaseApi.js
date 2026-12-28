@@ -33,6 +33,8 @@ export const purchaseApi = createApi({
         method: "POST",
         body: { courseId },
       }),
+      invalidatesTags: (result, error, { courseId }) =>
+        result?.isFree ? [{ type: "CourseDetail", id: courseId }] : [],
     }),
     verifyEsewaPayment: builder.mutation({
       query: ({ data }) => ({

@@ -81,11 +81,11 @@ const Navbar = () => {
           <Link to="/course/search" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">
             Browse Courses
           </Link>
-          <Link to="/course/search?query=Web" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">
-            Opportunities
+          <Link to="/course/search?query=Python" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">
+            Python
           </Link>
-          <Link to="/course/search?query=AI" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">
-            Instructor Jobs
+          <Link to="/course/search?query=React" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">
+            React
           </Link>
           {user && (
             <Link to="/my-learning" className="hover:text-[#FF5533] dark:hover:text-[#FF5533] transition-colors">

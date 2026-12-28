@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import BuyCourseButton from "@/components/BuyCourseButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { useGetCourseDetailWithStatusQuery } from "@/features/api/purchaseApi";
 import { BadgeInfo, Lock, PlayCircle, Users, Sparkles, CheckCircle2, ArrowLeft } from "lucide-react";
 import React from "react";
-import ReactPlayer from "react-player";
+
 import { useNavigate, useParams, Link } from "react-router-dom";
 
 const CourseDetail = () => {
@@ -42,7 +43,7 @@ const CourseDetail = () => {
         <p className="text-slate-600 dark:text-slate-400 mb-6 max-w-md">
           Failed to fetch course details. Please verify the link or try again later.
         </p>
-        <Link to="/courses">
+        <Link to="/course/search">
           <Button className="bg-[#FF5533] hover:bg-[#e04422] text-white rounded-xl font-semibold">
             Explore All Courses
           </Button>
@@ -58,7 +59,7 @@ const CourseDetail = () => {
     }
   };
 
-  const previewLecture = course?.lectures && course.lectures.length > 0 ? course.lectures[0] : null;
+  const previewLecture = course?.lectures?.find(item => item.isPreviewFree && item.videoUrl);
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] dark:bg-[#0E1015] text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
@@ -66,7 +67,7 @@ const CourseDetail = () => {
         
         {/* Back Link */}
         <Link
-          to="/courses"
+          to="/course/search"
           className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-[#FF5533] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Catalog
@@ -78,7 +79,7 @@ const CourseDetail = () => {
 
           <div className="max-w-3xl space-y-4 relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/20 text-[#FF5533] border border-orange-500/30">
-              <Sparkles className="w-3.5 h-3.5" /> Jodne Certified Program
+              <Sparkles className="w-3.5 h-3.5" /> {course.category}
             </div>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
@@ -121,7 +122,7 @@ const CourseDetail = () => {
               </h2>
               <div
                 className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed space-y-3 prose dark:prose-invert max-w-none"
-                dangerouslySetInnerHTML={{ __html: course?.description || "" }}
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(course?.description || "", { USE_PROFILES: { html: true } }) }}
               />
             </div>
 
@@ -132,7 +133,7 @@ const CourseDetail = () => {
                   Curriculum & Modules
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500">
-                  {course?.lectures?.length || 0} Video Lessons Included
+                  {course?.lectures?.length || 0} {course?.lectures?.length === 1 ? "video lesson" : "video lessons"}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6 space-y-3">
@@ -167,10 +168,10 @@ const CourseDetail = () => {
                 {/* Video Preview */}
                 <div className="w-full aspect-video rounded-xl overflow-hidden bg-black shadow-md border border-slate-800">
                   {previewLecture?.videoUrl ? (
-                    <ReactPlayer
+                    <video playsInline className="w-full h-full object-contain"
                       width="100%"
                       height="100%"
-                      url={previewLecture.videoUrl}
+                      src={previewLecture.videoUrl} poster={course.courseThumbnail}
                       controls={true}
                     />
                   ) : (
@@ -192,9 +193,9 @@ const CourseDetail = () => {
                 <Separator className="bg-slate-200 dark:bg-slate-800" />
 
                 <div className="flex items-baseline justify-between">
-                  <span className="text-sm font-medium text-slate-500">Total Investment</span>
+                  <span className="text-sm font-medium text-slate-500">Course price</span>
                   <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                    ₹{course?.coursePrice || 0}
+                    {course.coursePrice ? `NPR ${course.coursePrice}` : "Free"}
                   </span>
                 </div>
               </CardContent>

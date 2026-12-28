@@ -21,7 +21,7 @@ const SearchResult = ({ course }) => {
             {course.isPublished && (
               <div className="absolute top-2 left-2">
                 <Badge className="bg-[#FF5533] text-white text-[10px] font-semibold border-none">
-                  Verified
+                  Published
                 </Badge>
               </div>
             )}
@@ -63,7 +63,7 @@ const SearchResult = ({ course }) => {
         <div className="md:text-right shrink-0 w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800 flex md:flex-col justify-between items-center md:items-end">
           <span className="text-xs text-slate-400 md:hidden">Course Price</span>
           <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            ₹{course.coursePrice || 0}
+            {course.coursePrice ? `NPR ${course.coursePrice}` : "Free"}
           </span>
         </div>
       </Link>

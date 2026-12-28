@@ -82,14 +82,12 @@ const MainLayout = () => {
   const [updateUser, { isLoading }] = useUpdateUserMutation();
 
   useEffect(() => {
-    if (isAuthenticated && user) {
-      if (user.role === "instructor") {
-        navigate("/");
-      } else if (!user.skills?.length) {
-        setOpenModal(true);
-      }
+    if (isAuthenticated && user?.role === "student" && !user.skills?.length &&
+        !sessionStorage.getItem("onboarding:" + user._id)) {
+      setOpenModal(true);
+      sessionStorage.setItem("onboarding:" + user._id, "seen");
     }
-  }, [user, isAuthenticated, navigate]);
+  }, [user, isAuthenticated]);
 
   const toggleItem = (item, list, setter) => {
     setter(list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
@@ -137,7 +135,7 @@ const MainLayout = () => {
       const res = await updateUser(payload).unwrap();
       toast.success(res.message || "Profile updated!", { duration: 3000 });
       setOpenModal(false);
-      navigate("/"); // Replace with your desired route
+
     } catch (err) {
       console.error("Update user error:", err); // Log for debugging
       toast.error(err?.data?.message || "Failed to update profile. Please try again.");
@@ -330,7 +328,7 @@ const MainLayout = () => {
         <Outlet />
       </main>
 
-      <Dialog open={openModal}>
+      <Dialog open={openModal} onOpenChange={setOpenModal}>
         <DialogContent className="max-w-lg sm:max-w-3xl bg-card text-card-foreground border border-border/80 rounded-2xl shadow-2xl p-6 sm:p-8">
           {/* Step Progress Indicator */}
           <div className="w-full mb-6">
@@ -362,6 +360,7 @@ const MainLayout = () => {
           </DialogHeader>
 
           <DialogFooter className="mt-8 flex justify-between gap-3">
+            <Button variant="ghost" onClick={() => setOpenModal(false)}>Skip for now</Button>
             {step > 0 && (
               <Button
                 variant="outline"

@@ -81,7 +81,7 @@ const PaymentSuccess = () => {
             For security, course access is granted only after verified confirmation. If your eSewa account was debited, please contact our support team.
           </p>
           <div className="pt-4 flex flex-col gap-2">
-            <Link to="/courses">
+            <Link to="/course/search">
               <Button className="w-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-xl font-semibold">
                 Browse Courses
               </Button>

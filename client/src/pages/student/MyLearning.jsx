@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Sparkles, Compass } from "lucide-react";
 
 const MyLearning = () => {
-  const { data, isLoading } = useLoadUserQuery();
+  const { data, isLoading } = useLoadUserQuery(undefined, { refetchOnMountOrArgChange: true });
 
   if (isLoading) return <MyLearningSkeleton />;
 
@@ -16,7 +16,7 @@ const MyLearning = () => {
       <div className="min-h-screen bg-[#F9F8F6] dark:bg-[#0E1015] flex flex-col justify-center items-center py-20 px-6 text-center">
         <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white mb-2">Access Guarded</h1>
         <p className="text-slate-600 dark:text-slate-400 mb-6">Only enrolled students can view personal learning paths.</p>
-        <Link to="/courses">
+        <Link to="/course/search">
           <Button className="bg-[#FF5533] hover:bg-[#e04422] text-white rounded-xl font-semibold">
             Browse All Courses
           </Button>
@@ -46,7 +46,7 @@ const MyLearning = () => {
             </p>
           </div>
 
-          <Link to="/courses">
+          <Link to="/course/search">
             <Button variant="outline" className="border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-[#FF5533] rounded-xl font-medium">
               <Compass className="w-4 h-4 mr-2" /> Explore More
             </Button>
@@ -63,7 +63,7 @@ const MyLearning = () => {
             <p className="text-sm text-slate-600 dark:text-slate-400">
               You haven't enrolled in any learning programs. Explore our top recommendations to get started today.
             </p>
-            <Link to="/courses" className="inline-block pt-2">
+            <Link to="/course/search" className="inline-block pt-2">
               <Button className="bg-[#FF5533] hover:bg-[#e04422] text-white rounded-xl font-semibold shadow-md px-6">
                 Explore Catalog →
               </Button>

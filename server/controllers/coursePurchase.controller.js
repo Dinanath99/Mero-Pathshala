@@ -46,6 +46,14 @@ export const getCourseDetailWithPurchaseStatus = async (req, res) => {
     }
 
     const purchased = await hasActiveEnrollment(userId, userEmail, courseId);
+    if (!purchased && String(course.creator?._id) !== String(userId || "")) {
+      for (const lecture of course.lectures || []) {
+        if (!lecture.isPreviewFree) {
+          lecture.videoUrl = undefined;
+          lecture.publicId = undefined;
+        }
+      }
+    }
 
     return res.status(200).json({
       course,

@@ -92,7 +92,7 @@ const CourseProgress = () => {
 
   const handleSelectLecture = (lecture) => {
     setCurrentLecture(lecture);
-    handleLectureProgress(lecture._id);
+
   };
 
   const handleCompleteCourse = async () => {
@@ -145,7 +145,7 @@ const CourseProgress = () => {
             {completed ? (
               <div className="flex items-center gap-2 font-semibold">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                <span>Course Completed</span>
+                <span>Reset progress</span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ const CourseProgress = () => {
                   controls
                   autoPlay
                   className="w-full h-full object-contain"
-                  onPlay={() =>
+                  onEnded={() =>
                     handleLectureProgress(currentLecture?._id || initialLecture?._id)
                   }
                 />

@@ -82,7 +82,7 @@ const CourseNotFound = () => {
       <p className="text-sm text-slate-600 dark:text-slate-400">
         We couldn't find any courses matching your search query or active category filters.
       </p>
-      <Link to="/courses" className="inline-block pt-2">
+      <Link to="/course/search" className="inline-block pt-2">
         <Button className="bg-[#FF5533] hover:bg-[#e04422] text-white rounded-xl font-semibold shadow-md px-6">
           Browse All Courses
         </Button>
