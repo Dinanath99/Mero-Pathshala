@@ -79,18 +79,26 @@ const Login = () => {
     }
 
     const email = inputData.email.trim();
-    try {
-      if (type === "signup") {
-        await registerUser({ ...inputData, email }).unwrap();
-        toast.success("Account created. Sign in to continue.");
-        setLoginInput({ email, password: "" });
-        setSignupInput({ name: "", email: "", password: "", role: "student" });
-        setTab("login");
-      } else {
-        await loginUser({ email, password: inputData.password }).unwrap();
+    if (type === "signup") {
+      try {
+        await registerUser({ ...inputData, email, name: inputData.name.trim() }).unwrap();
+      } catch (error) {
+        if (error.data?.code === "ACCOUNT_EXISTS") {
+          setLoginInput({ email, password: "" });
+          setTab("login");
+        }
+        toast.error(error.data?.message || "Could not confirm registration. Try signing in.");
+        return;
       }
+      setSignupInput({ name: "", email: "", password: "", role: "student" });
+      setLoginInput({ email, password: "" });
+      setTab("login");
+    }
+    try {
+      await loginUser({ email, password: inputData.password }).unwrap();
     } catch (error) {
-      toast.error(error.data?.message || "Unable to continue. Please retry.");
+      toast.error(type === "signup" ? "Account created. Please sign in." :
+        error.data?.message || "Unable to sign in. Please retry.");
     }
   };
 
@@ -169,7 +177,7 @@ const Login = () => {
               </div>
             </CardContent>
             <CardFooter>
-              <Button disabled={registerIsLoading} onClick={() => handleRegistration("signup")}>
+              <Button disabled={registerIsLoading || loginIsLoading} onClick={() => handleRegistration("signup")}>
                 {registerIsLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
@@ -185,7 +193,7 @@ const Login = () => {
           <Card>
             <CardHeader>
               <CardTitle>Login</CardTitle>
-              <CardDescription>Enter your credentials to login.</CardDescription>
+              <CardDescription>Sign in with your email and password.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="space-y-1">

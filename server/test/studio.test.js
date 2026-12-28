@@ -5,7 +5,9 @@ import { User } from "../models/user.model.js";
 import { CoursePurchase } from "../models/coursePurchase.model.js";
 import { editCourse, getCreatorCourses, togglePublishCourse } from "../controllers/course.controller.js";
 import { getAllPurchasedCourse } from "../controllers/coursePurchase.controller.js";
-import { register, updateProfile } from "../controllers/user.controller.js";
+import bcrypt from "bcryptjs";
+import { Enrollment } from "../models/enrollment.model.js";
+import { login, register, updateProfile } from "../controllers/user.controller.js";
 
 function response() {
   return {
@@ -100,4 +102,39 @@ test("public registration cannot create an admin", async () => {
   const res=response();
   await register({body:{name:"Test",email:"test@example.invalid",password:"example",role:"admin"}},res);
   assert.equal(res.code,400);
+});
+
+test("existing admins sign in with the stored role and a cookie", async t => {
+  const password = "local-test-fixture";
+  const user = new User({
+    name: "Administrator", email: "admin@example.invalid", role: "admin",
+    password: await bcrypt.hash(password, 4)
+  });
+  t.mock.method(User, "findOne", async () => user);
+  t.mock.method(Enrollment, "find", async () => []);
+  const previous = process.env.SECRET_KEY;
+  process.env.SECRET_KEY = "local-test-secret";
+  t.after(() => {
+    if (previous === undefined) delete process.env.SECRET_KEY;
+    else process.env.SECRET_KEY = previous;
+  });
+  const res = response();
+  res.cookie = function(name, value, options) {
+    this.session = { name, httpOnly: options.httpOnly, issued: Boolean(value) };
+    return this;
+  };
+  await login({body:{email:user.email,password}},res);
+  assert.equal(res.code,200);
+  assert.equal(res.body.user.role,"admin");
+  assert.equal(res.body.user.password,undefined);
+  assert.deepEqual(res.session,{name:"token",httpOnly:true,issued:true});
+});
+
+test("repeated registration points to login without creating another user", async t => {
+  t.mock.method(User,"findOne",async () => ({role:"instructor"}));
+  const create = t.mock.method(User,"create",async () => null);
+  const res = response();
+  await register({body:{name:"QA",email:"qa@example.invalid",password:"test-pass",role:"instructor"}},res);
+  assert.equal(res.body.code,"ACCOUNT_EXISTS");
+  assert.equal(create.mock.callCount(),0);
 });
