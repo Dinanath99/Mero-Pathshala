@@ -1,0 +1,5 @@
+{
+  "name": "mero-pathshala",
+  "private": true,
+  "engines": { "node": "22.x" }
+}
