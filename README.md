@@ -108,7 +108,7 @@ npm run build --prefix client
 
 The Node test suite covers studio permissions, course edits, profile updates, publication rules, payment verification, duplicate callbacks and API startup. Tests use mocks for external payment responses.
 
-Deploy from the repository root. [vercel.json](vercel.json) installs both packages, builds the frontend and routes API requests to [the Express entry point](api/handler.mjs). Follow the [deployment guide](DEPLOYMENT.md) for environment settings and checks.
+Each push to `main` triggers a Vercel production build from the repository root. A successful build updates [the live application](https://mero-pathshala.vercel.app/). [vercel.json](vercel.json) installs both packages, builds the frontend and routes API requests to [the Express entry point](api/handler.mjs). Follow the [deployment guide](DEPLOYMENT.md) for environment settings and checks.
 
 ## Demo boundaries
 
